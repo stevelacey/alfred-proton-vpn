@@ -8,7 +8,7 @@ on:
 jobs:
   release:
     name: Publish GitHub release
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
@@ -16,7 +16,14 @@ jobs:
 
       - name: Bundle the workflow
         run: |
-          /usr/libexec/PlistBuddy -c "Set :version ${GITHUB_REF_NAME#v}" src/info.plist
+          python3 - "${GITHUB_REF_NAME#v}" <<'EOF'
+          import plistlib, sys
+          with open("src/info.plist", "rb") as f:
+              info = plistlib.load(f)
+          info["version"] = sys.argv[1]
+          with open("src/info.plist", "wb") as f:
+              plistlib.dump(info, f)
+          EOF
           ./bundle
 
       - name: Create the release with the workflow
